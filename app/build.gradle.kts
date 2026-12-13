@@ -7,11 +7,12 @@ plugins {
 android {
     namespace = "com.nexlauncher"
     compileSdk = 35
+
     sourceSets {
-    getByName("main") {
-        manifest.srcFile("src/main/AndroidManifest.xml")
+        getByName("main") {
+            manifest.srcFile("app/src/main/AndroidManifest.xml")
+        }
     }
-}
 
     defaultConfig {
         applicationId = "com.nexlauncher"

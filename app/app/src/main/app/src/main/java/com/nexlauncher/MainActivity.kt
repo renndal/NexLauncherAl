@@ -4,123 +4,209 @@ package com.nexlauncher
 import android.app.Activity
 import android.os.Bundle
 import android.graphics.Color
+import android.graphics.Typeface
 import android.view.Gravity
+import android.view.View
 import android.view.ViewGroup
+import android.view.animation.AlphaAnimation
+import android.view.animation.TranslateAnimation
+import android.content.Intent
 import android.widget.*
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 class MainActivity : Activity() {
+
+    private val bg = Color.rgb(13, 16, 29)
+    private val panel = Color.rgb(30, 35, 54)
+    private val white = Color.WHITE
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        window.statusBarColor = Color.rgb(15, 17, 28)
-        window.navigationBarColor = Color.rgb(15, 17, 28)
+        window.statusBarColor = bg
+        window.navigationBarColor = bg
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER_HORIZONTAL
-            setPadding(24, 55, 24, 24)
-            setBackgroundColor(Color.rgb(15, 17, 28))
+            setPadding(22, 35, 22, 20)
+            setBackgroundColor(bg)
         }
 
-        val title = TextView(this).apply {
-            text = "NEX"
-            textSize = 42f
-            setTextColor(Color.WHITE)
+        fun text(value: String, size: Float): TextView {
+            return TextView(this).apply {
+                text = value
+                textSize = size
+                setTextColor(white)
+            }
+        }
+
+        val header = text("NEX", 38f).apply {
+            typeface = Typeface.DEFAULT_BOLD
             gravity = Gravity.CENTER
         }
 
-        val subtitle = TextView(this).apply {
-            text = "LAUNCHER"
-            textSize = 13f
+        val subtitle = text("LAUNCHER  •  2.0", 12f).apply {
+            gravity = Gravity.CENTER
             setTextColor(Color.LTGRAY)
-            gravity = Gravity.CENTER
         }
 
-        val clock = TextView(this).apply {
-            text = java.text.SimpleDateFormat(
-                "HH:mm",
-                java.util.Locale.getDefault()
-            ).format(java.util.Date())
-            textSize = 68f
-            setTextColor(Color.WHITE)
+        val clock = text(
+            SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date()),
+            65f
+        ).apply {
             gravity = Gravity.CENTER
+            typeface = Typeface.DEFAULT_LIGHT
         }
 
-        val date = TextView(this).apply {
-            text = java.text.SimpleDateFormat(
-                "EEEE, d MMMM",
-                java.util.Locale.getDefault()
-            ).format(java.util.Date())
-            textSize = 17f
+        val date = text(
+            SimpleDateFormat("EEEE, d MMMM", Locale.getDefault())
+                .format(Date()), 16f
+        ).apply {
+            gravity = Gravity.CENTER
             setTextColor(Color.LTGRAY)
-            gravity = Gravity.CENTER
         }
 
         val search = EditText(this).apply {
-            hint = "Поиск приложений..."
+            hint = "⌕  Поиск приложений..."
+            setTextColor(white)
             setHintTextColor(Color.GRAY)
-            setTextColor(Color.WHITE)
-            textSize = 16f
-            setSingleLine()
+            textSize = 15f
+            singleLine = true
             setPadding(20, 15, 20, 15)
-            setBackgroundColor(Color.rgb(38, 41, 56))
+            setBackgroundColor(panel)
         }
 
-        val apps = TextView(this).apply {
-            text = "Приложения"
-            textSize = 23f
-            setTextColor(Color.WHITE)
+        val heading = text("Приложения", 23f).apply {
+            typeface = Typeface.DEFAULT_BOLD
         }
+
+        val list = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+        }
+
+        val apps = packageManager.getInstalledApplications(0)
+            .filter {
+                packageManager.getLaunchIntentForPackage(it.packageName) != null
+            }
+            .sortedBy {
+                packageManager.getApplicationLabel(it).toString()
+                    .lowercase(Locale.getDefault())
+            }
+
+        fun showApps(query: String) {
+            list.removeAllViews()
+
+            val filtered = apps.filter {
+                packageManager.getApplicationLabel(it).toString()
+                    .contains(query, ignoreCase = true)
+            }
+
+            filtered.forEach { app ->
+                val row = LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                    setPadding(12, 10, 12, 10)
+                    setBackgroundColor(panel)
+                }
+
+                val icon = ImageView(this).apply {
+                    setImageDrawable(packageManager.getApplicationIcon(app))
+                }
+
+                row.addView(icon, LinearLayout.LayoutParams(48, 48))
+
+                val name = text(
+                    packageManager.getApplicationLabel(app).toString(),
+                    16f
+                ).apply {
+                    setPadding(15, 0, 0, 0)
+                }
+
+                row.addView(name)
+
+                row.setOnClickListener {
+                    val intent = packageManager
+                        .getLaunchIntentForPackage(app.packageName)
+                    if (intent != null) startActivity(intent)
+                }
+
+                list.addView(row, LinearLayout.LayoutParams(
+                    -1, -2
+                ).apply {
+                    bottomMargin = 8
+                })
+            }
+        }
+
+        search.addTextChangedListener(object :
+            android.text.TextWatcher {
+            override fun beforeTextChanged(
+                s: CharSequence?, start: Int,
+                count: Int, after: Int
+            ) {}
+
+            override fun onTextChanged(
+                s: CharSequence?, start: Int,
+                before: Int, count: Int
+            ) {
+                showApps(s.toString())
+            }
+
+            override fun afterTextChanged(
+                s: android.text.Editable?
+            ) {}
+        })
 
         val dock = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
-            setBackgroundColor(Color.rgb(38, 41, 56))
-            setPadding(12, 20, 12, 20)
+            setPadding(10, 15, 10, 15)
+            setBackgroundColor(panel)
         }
 
-        listOf("Телефон", "Сообщения", "Камера", "Настройки")
-            .forEach { name ->
-                val item = TextView(this).apply {
-                    text = name
-                    textSize = 13f
-                    gravity = Gravity.CENTER
-                    setTextColor(Color.WHITE)
-                    setPadding(5, 10, 5, 10)
-                }
-                dock.addView(
-                    item,
-                    LinearLayout.LayoutParams(0, -2, 1f)
-                )
+        listOf("☎", "✉", "◎", "⚙").forEach { symbol ->
+            val item = text(symbol, 25f).apply {
+                gravity = Gravity.CENTER
             }
+            dock.addView(item, LinearLayout.LayoutParams(
+                0, 55, 1f
+            ))
+        }
 
-        root.addView(title)
+        root.addView(header)
         root.addView(subtitle)
         root.addView(clock)
         root.addView(date)
 
-        val space = TextView(this)
-        root.addView(space, LinearLayout.LayoutParams(1, 45))
+        root.addView(Space(this),
+            LinearLayout.LayoutParams(1, 35))
 
-        root.addView(
-            search,
-            LinearLayout.LayoutParams(-1, -2)
-        )
+        root.addView(search,
+            LinearLayout.LayoutParams(-1, -2))
 
-        val space2 = TextView(this)
-        root.addView(space2, LinearLayout.LayoutParams(1, 35))
+        root.addView(Space(this),
+            LinearLayout.LayoutParams(1, 25))
 
-        root.addView(apps)
+        root.addView(heading)
+        root.addView(Space(this),
+            LinearLayout.LayoutParams(1, 12))
 
-        val space3 = TextView(this)
-        root.addView(space3, LinearLayout.LayoutParams(1, 30))
+        val scroll = ScrollView(this).apply {
+            addView(list)
+        }
 
-        root.addView(
-            dock,
-            LinearLayout.LayoutParams(-1, -2)
-        )
+        root.addView(scroll,
+            LinearLayout.LayoutParams( -1, 0, 1f))
 
+        root.addView(dock)
+
+        root.startAnimation(AlphaAnimation(0f, 1f).apply {
+            duration = 700
+        })
+
+        showApps("")
         setContentView(root)
     }
 }
